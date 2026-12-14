@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vision First – Marker Mode</title>
+<style>
+  :root{--ink:#15201c;--slate:#38494a;--mist:#eef2f1;--rule:#c9d3d1;--ok:#1f7a4d;--bad:#b3261e;--warn:#9a6a00;--blue:#1f5fbf;--red:#c0392b}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;color:var(--ink);background:#fff}
+  header{background:#1e2761;color:#fff;padding:12px 18px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:2px 0 0;font-size:13px;color:#cadcfc}
+  main{max-width:1100px;margin:0 auto;padding:14px 18px 60px}
+  .warn{background:#fff4e5;border:1px solid #f0c27a;padding:8px 12px;border-radius:8px;font-size:14px;margin-bottom:12px}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+  label{display:flex;flex-direction:column;font-size:13px;color:var(--slate);gap:3px}
+  input,select{font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:6px;min-width:110px}
+  button{font-size:15px;padding:8px 14px;border-radius:8px;border:1px solid #1e2761;background:#1e2761;color:#fff;cursor:pointer}
+  button.sec{background:#fff;color:#1e2761}
+  .grids{display:flex;flex-wrap:wrap;gap:22px}
+  .eye{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;min-width:330px}
+  .eye h2{margin:0 0 8px;font-size:15px}
+  .eye.R h2{color:var(--red)} .eye.L h2{color:var(--blue)}
+  .line{display:flex;align-items:center;gap:8px;margin:4px 0}
+  .lbl{width:92px;font-size:13px;color:var(--slate)}
+  .cell{width:42px;height:42px;border:2px solid var(--rule);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#fff}
+  .cell.cur{border-color:#1e2761;box-shadow:0 0 0 3px #cadcfc}
+  .cell.good{background:#e6f4ec;border-color:#9ccfb2}
+  .cell.wrong{background:#fdeceb;border-color:#e8a7a2}
+  .cell.blank{background:#f3f3f3;color:#888}
+  .cnt{width:46px;font-size:13px;text-align:right;color:var(--slate)}
+  .help{font-size:13px;color:var(--slate);margin:10px 0}
+  .help kbd{border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:1px 6px;background:var(--mist)}
+  #result{margin-top:14px;border:2px solid var(--rule);border-radius:10px;padding:12px 14px}
+  #result.Pass{border-color:var(--ok)} #result.Refer{border-color:var(--bad)} #result.Unclear{border-color:var(--warn)}
+  .big{font-size:26px;font-weight:700}
+  .Pass .big{color:var(--ok)} .Refer .big{color:var(--bad)} .Unclear .big{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  th,td{border:1px solid var(--rule);padding:5px 8px;text-align:left}
+  th{background:var(--mist)}
+  code{background:var(--mist);padding:2px 5px;border-radius:4px}
+  #msg{font-size:13px;color:var(--ok);margin-left:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Vision First: Marker Mode</h1>
+  <p>For the marker only. Open this AFTER students have left, on a laptop that is NOT connected to the panel.</p>
+</header>
+<main>
+  <div class="warn"><b>Privacy:</b> nothing on this page is saved or sent anywhere. If you close or refresh the page, the entries are gone. Copy the rows into VF_DATA before you close it.</div>
+
+  <div class="row">
+    <label>Student code<input id="code" placeholder="11A-05" autocomplete="off"></label>
+    <label>Sequence
+      <select id="seq"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+    </label>
+    <label>Wears glasses?
+      <select id="wears"><option>No</option><option>Yes</option></select>
+    </label>
+    <label>Glasses on during this test?
+      <select id="gon"><option>No</option><option>Yes</option></select>
+    </label>
+    <label>Date<input id="date" type="date"></label>
+    <button id="start">Start entering ▶</button>
+    <button id="reset" class="sec">Clear this sheet</button>
+  </div>
+
+  <div class="help">
+    Enter what the student circled, <b>box by box, left to right, right-eye grid first, then left-eye grid</b>:
+    <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> <kbd>←</kbd> = the circled arrow ·
+    <kbd>Space</kbd> = box left blank ·
+    <kbd>X</kbd> = two arrows circled (counts as wrong) ·
+    <kbd>Backspace</kbd> = undo the last one.
+    <span id="count"></span>
+  </div>
+
+  <div class="grids">
+    <div class="eye R"><h2>RIGHT eye (Grid 1, red card)</h2><div id="gridR"></div></div>
+    <div class="eye L"><h2>LEFT eye (Grid 2, blue card)</h2><div id="gridL"></div></div>
+  </div>
+
+  <div id="result" style="display:none"></div>
+
+  <div class="row" style="margin-top:14px">
+    <button id="add" style="display:none">Add this student to the batch ➕</button>
+  </div>
+
+  <h3>Batch (paste into VF_DATA → Screening_Results)</h3>
+  <p class="help">Columns: Student Code · Grade · Age · Date · Sequence · Already Wears Glasses · Glasses On During This Test · Right Eye Line · Left Eye Line. Click a cell in the first empty row of the sheet and paste. (VF_DATA works out Pass / Refer by itself and should agree with the Result shown here.)</p>
+  <table id="batch"><thead><tr><th>Code</th><th>Grade</th><th>Age</th><th>Date</th><th>Seq</th><th>Wears</th><th>On</th><th>Right</th><th>Left</th><th>Result here</th><th></th></tr></thead><tbody></tbody></table>
+  <div class="row" style="margin-top:10px"><button id="copy" class="sec">Copy all rows</button><span id="msg"></span></div>
+</main>
+
+<script>
+const SEQ = {"A": {"R": ["down", "left", "right", "up", "up", "left", "down", "right", "left", "down", "up", "right", "down", "right", "up", "left", "left", "right", "up", "down", "up", "left", "right", "down"], "L": ["right", "up", "down", "left", "left", "right", "up", "down", "left", "up", "right", "down", "up", "left", "right", "down", "right", "left", "down", "up", "left", "down", "up", "right"]}, "B": {"R": ["down", "up", "right", "left", "right", "down", "up", "left", "up", "right", "left", "down", "left", "up", "right", "down", "down", "right", "left", "up", "right", "up", "down", "left"], "L": ["up", "left", "right", "down", "down", "right", "up", "left", "down", "up", "right", "left", "up", "left", "down", "right", "down", "up", "left", "right", "down", "right", "left", "up"]}, "C": {"R": ["right", "left", "down", "up", "left", "down", "up", "right", "up", "right", "left", "down", "down", "left", "up", "right", "right", "up", "down", "left", "down", "up", "left", "right"], "L": ["left", "right", "up", "down", "down", "left", "up", "right", "down", "up", "right", "left", "down", "up", "left", "right", "down", "left", "right", "up", "down", "right", "left", "up"]}, "D": {"R": ["up", "right", "left", "down", "down", "up", "right", "left", "left", "up", "down", "right", "right", "up", "down", "left", "left", "right", "down", "up", "right", "down", "left", "up"], "L": ["right", "left", "down", "up", "right", "up", "down", "left", "up", "down", "right", "left", "left", "down", "up", "right", "up", "down", "right", "left", "down", "right", "up", "left"]}, "E": {"R": ["left", "right", "up", "down", "up", "down", "left", "right", "up", "down", "right", "left", "down", "right", "up", "left", "down", "up", "right", "left", "right", "left", "up", "down"], "L": ["left", "down", "up", "right", "right", "up", "down", "left", "down", "left", "right", "up", "right", "up", "left", "down", "left", "right", "down", "up", "up", "left", "down", "right"]}};
+const DEN = [36,24,18,12,9,6];
+const SHAPES = ['●','▲','■','◆','♥','♠'];
+const ARR = {up:'↑',right:'→',down:'↓',left:'←',blank:'–',two:'✕'};
+const KEYMAP = {ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left',' ':'blank',x:'two',X:'two'};
+
+let entries = [];     // 48 values: first 24 right eye, next 24 left eye
+let active = false;
+let batch = [];
+
+const $ = id => document.getElementById(id);
+$('date').value = new Date().toISOString().slice(0,10);
+
+function expected(eye, i){ return SEQ[$('seq').value][eye][i]; }
+
+function scoreEye(eye, vals){            // vals: 24 entries for this eye
+  const counts = [], blanks = [];
+  for(let l=0;l<6;l++){
+    let c=0,b=0;
+    for(let k=0;k<4;k++){
+      const v = vals[l*4+k];
+      if(v===expected(eye,l*4+k)) c++;
+      if(v==='blank') b++;
+    }
+    counts.push(c); blanks.push(b===4);
+  }
+  const read = counts.map(c=>c>=3);
+  let last=-1;
+  for(let l=0;l<6;l++){ if(read[l]) last=l; else break; }
+  const firstUnread = read.indexOf(false);
+  let after = 0;
+  if(firstUnread>=0) for(let l=firstUnread+1;l<6;l++) if(read[l]) after++;
+  let unclear=false, why='';
+  if(blanks.some(x=>x)){ unclear=true; why='a whole line was left blank'; }
+  else if(after>=2){ unclear=true; why="answers don't add up (a bigger line failed but 2 or more smaller lines were read)"; }
+  const label = last<0 ? 'worse than 6/36' : '6/'+DEN[last];
+  return {counts, read, last, label, unclear, why};
+}
+
+function render(){
+  for(const eye of ['R','L']){
+    const g = $('grid'+eye); g.innerHTML='';
+    for(let l=0;l<6;l++){
+      const row=document.createElement('div'); row.className='line';
+      const lbl=document.createElement('div'); lbl.className='lbl'; lbl.textContent=SHAPES[l]+' Line '+(l+1)+' · 6/'+DEN[l];
+      row.appendChild(lbl);
+      let correct=0, filled=0;
+      for(let k=0;k<4;k++){
+        const idx=(eye==='R'?0:24)+l*4+k;
+        const c=document.createElement('div'); c.className='cell';
+        const v=entries[idx];
+        if(v!==undefined){
+          c.textContent=ARR[v]; filled++;
+          if(v==='blank') c.classList.add('blank');
+          else if(v===expected(eye,l*4+k)){ c.classList.add('good'); correct++; }
+          else c.classList.add('wrong');
+        }
+        if(active && idx===entries.length) c.classList.add('cur');
+        row.appendChild(c);
+      }
+      const cnt=document.createElement('div'); cnt.className='cnt'; cnt.textContent = filled===4 ? correct+'/4' : '';
+      row.appendChild(cnt);
+      g.appendChild(row);
+    }
+  }
+  $('count').textContent = ' Entered: '+entries.length+' / 48';
+  const res=$('result'), add=$('add');
+  if(entries.length===48){
+    const R=scoreEye('R',entries.slice(0,24)), L=scoreEye('L',entries.slice(24));
+    let final, reason='';
+    if(R.unclear||L.unclear){ final='Unclear'; reason=[R.unclear?'Right eye: '+R.why:'',L.unclear?'Left eye: '+L.why:''].filter(Boolean).join('. ')+'. Do not refer: retest this student alone with a new sequence letter.'; }
+    else if(R.last===5 && L.last===5){ final='Pass'; reason='Both eyes read 6/6.'; }
+    else { final='Refer'; reason='Pass line is 6/6; at least one eye did not reach it. Suggest an eye check (screening only, not a diagnosis).'; }
+    res.style.display='block'; res.className=final;
+    res.innerHTML='<div class="big">'+final+'</div>'+
+      '<div>Right eye: <b>'+R.label+'</b> &nbsp;·&nbsp; Left eye: <b>'+L.label+'</b></div>'+
+      '<div style="margin-top:4px">'+reason+'</div>';
+    add.style.display='inline-block';
+    window._last={R:R.label.startsWith('6/')?R.label:'<6/36',L:L.label.startsWith('6/')?L.label:'<6/36',final};
+  } else { res.style.display='none'; add.style.display='none'; }
+}
+
+function renderBatch(){
+  const tb=document.querySelector('#batch tbody'); tb.innerHTML='';
+  batch.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    [r.code,r.grade,'',r.date,r.seq,r.wears,r.gon,r.right,r.left,r.final].forEach(v=>{const td=document.createElement('td'); td.textContent=v; tr.appendChild(td);});
+    const td=document.createElement('td'); const b=document.createElement('button'); b.className='sec'; b.textContent='✕'; b.onclick=()=>{batch.splice(i,1);renderBatch();}; td.appendChild(b); tr.appendChild(td);
+    tb.appendChild(tr);
+  });
+}
+
+document.addEventListener('keydown', e=>{
+  const t=e.target.tagName;
+  if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||t==='BUTTON'&&e.key===' ') return;
+  if(!active) return;
+  if(e.key==='Backspace'){ e.preventDefault(); entries.pop(); render(); return; }
+  const v=KEYMAP[e.key];
+  if(!v) return;
+  e.preventDefault();
+  if(entries.length<48){ entries.push(v); render(); }
+});
+
+$('start').onclick=()=>{
+  if(!$('code').value.trim()){ alert('Type the student code first (for example 11A-05).'); return; }
+  entries=[]; active=true; document.activeElement.blur(); render();
+};
+$('reset').onclick=()=>{ entries=[]; active=false; render(); };
+$('seq').onchange=()=>{ if(entries.length) {render();} };
+$('add').onclick=()=>{
+  const code=$('code').value.trim();
+  const m=code.match(/^(\d{1,2})/); const grade=m?m[1]:'';
+  batch.push({code,grade,date:$('date').value,seq:$('seq').value,wears:$('wears').value,gon:$('gon').value,right:window._last.R,left:window._last.L,final:window._last.final});
+  renderBatch(); entries=[]; active=false; $('code').value=''; $('wears').value='No'; $('gon').value='No'; render();
+};
+$('copy').onclick=async()=>{
+  const text=batch.map(r=>[r.code,r.grade,'',r.date,r.seq,r.wears,r.gon,r.right,r.left].join('\t')).join('\n');
+  try{ await navigator.clipboard.writeText(text); $('msg').textContent='Copied '+batch.length+' row(s). Paste into VF_DATA.'; }
+  catch(err){ prompt('Copy these rows:',text); }
+};
+render();
+</script>
+</body>
+</html>
