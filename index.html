@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision First — Screening chart</title>
+<style>
+  :root{
+    --ink:#15201c;
+    --paper:#ffffff;
+    --slate:#38494a;
+    --mist:#e8eceb;
+    --duo-red:#c0392b;
+    --duo-green:#1e7a5a;
+    --rule:#c9d3d1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,48px)}
+
+  header{border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:28px;
+    display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+  h1{font-size:clamp(20px,3vw,26px);font-weight:650;letter-spacing:-.01em}
+  .stage{font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums}
+
+  .step{margin-bottom:34px}
+  .step h2{font-size:clamp(17px,2.4vw,20px);font-weight:600;margin-bottom:6px}
+  .step p{color:var(--slate);max-width:62ch;margin-bottom:16px;font-size:15px}
+
+  /* The calibration bar — the one loud element on the page */
+  .barfield{background:var(--mist);border:1px solid var(--rule);padding:26px 20px;overflow-x:auto}
+  .bar{height:34px;background:var(--ink);position:relative}
+  .bar::before,.bar::after{content:"";position:absolute;top:-10px;bottom:-10px;width:2px;background:var(--duo-red)}
+  .bar::before{left:0}
+  .bar::after{right:0}
+  .barlabel{margin-top:12px;font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums}
+
+  .row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:20px}
+  label{display:block;font-size:14px;font-weight:550;margin-bottom:6px}
+  input[type=number]{
+    font:inherit;font-size:17px;padding:11px 13px;width:150px;
+    border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);
+    font-variant-numeric:tabular-nums}
+  input[type=number]:focus{outline:2px solid var(--duo-green);outline-offset:1px;border-color:var(--duo-green)}
+  button{
+    font:inherit;font-size:15px;font-weight:550;padding:12px 22px;cursor:pointer;
+    background:var(--ink);color:var(--paper);border:1.5px solid var(--ink)}
+  button:hover{background:var(--slate);border-color:var(--slate)}
+  button:focus-visible{outline:2px solid var(--duo-green);outline-offset:2px}
+  button.ghost{background:transparent;color:var(--ink)}
+  button.ghost:hover{background:var(--mist)}
+
+  .result{margin-top:22px;padding:18px 20px;border-left:4px solid var(--duo-green);background:var(--mist)}
+  .result.warn{border-left-color:var(--duo-red)}
+  .result h3{font-size:15px;font-weight:600;margin-bottom:8px}
+  .result p{margin:0;font-size:14px;color:var(--slate)}
+  .figure{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink);margin:4px 0 8px}
+
+  .hidden{display:none}
+
+  /* Verification screen */
+  .verify{border:1px solid var(--rule);padding:30px 20px;text-align:center;background:var(--paper)}
+  .verify svg{display:block;margin:0 auto}
+  .caption{margin-top:16px;font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums}
+
+  table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+  th{font-weight:600;font-size:13px;color:var(--slate)}
+
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--rule);font-size:13px;color:var(--slate)}
+  .concluded{background:#fff4e0;border:1px solid #e0b36a;color:#5a3d00;border-radius:8px;padding:10px 14px;margin:0 0 16px;font-size:14px;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="concluded"><b>Project concluded (Nov 2026).</b> Vision First was a student-built pilot, free to use. It is a screening aid, not a medical test, and is no longer actively updated. Anyone with eye concerns should see an optometrist.</div>
+
+  <header>
+    <h1>Vision First — screen calibration</h1>
+    <span class="stage">v0.3.1 · right eye first · 6-line screening chart (6/36 to 6/6)</span>
+  </header>
+
+  <!-- STEP 1 -->
+  <section class="step" id="step1">
+    <h2>Measure the bar below</h2>
+    <p>This bar is drawn at what the browser believes is 100&nbsp;mm. Screens rarely agree with that, so hold a ruler flat against the panel and measure between the two red end marks. Enter what it actually measures.</p>
+
+    <div class="barfield">
+      <div class="bar" id="calbar" style="width:100mm"></div>
+      <div class="barlabel">Declared width: 100 mm</div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="measured">Measured width (mm)</label>
+        <input type="number" id="measured" min="10" max="400" step="0.5" placeholder="e.g. 82.5">
+      </div>
+      <button id="apply">Apply calibration</button>
+      <button class="ghost" id="reset">Reset</button>
+    </div>
+
+    <div class="result hidden" id="out">
+      <h3 id="outTitle">Calibration applied</h3>
+      <div class="figure" id="outFigure"></div>
+      <p id="outNote"></p>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step hidden" id="step2">
+    <h2>Verify against a known ring</h2>
+    <p>This is the 6/60 Landolt C — the biggest ring we ever draw. It is only used for the practice ring, to check the calibration. The screening chart itself starts at 6/36. Its outer diameter is five units, the ring is one unit thick and the gap is one unit wide. At six metres the outer diameter must measure 87.3&nbsp;mm, top to bottom. Measure it. If it is within about a millimetre, the calibration holds and the chart can be trusted.</p>
+
+    <div class="verify">
+      <svg id="bigE" viewBox="0 0 5 5" role="img" aria-label="Landolt C optotype, gap facing right">
+        <defs>
+          <mask id="gapRight" maskUnits="userSpaceOnUse" x="0" y="0" width="5" height="5">
+            <rect x="0" y="0" width="5" height="5" fill="white"></rect>
+            <rect x="2.5" y="2" width="2.5" height="1" fill="black"></rect>
+          </mask>
+        </defs>
+        <circle cx="2.5" cy="2.5" r="2" fill="none" stroke="#15201c" stroke-width="1" mask="url(#gapRight)"></circle>
+      </svg>
+      <div class="caption" id="eCaption"></div>
+    </div>
+
+    <h2 style="margin-top:32px">Chart sizes at this calibration</h2>
+    <p>Physical height each line will be drawn at, using your measurement. Lines marked “screening” are the six lines used on the chart. Spot-check any one of them with a ruler.</p>
+    <table>
+      <thead><tr><th>Line</th><th>Use</th><th>Target height</th><th>Declared in CSS</th></tr></thead>
+      <tbody id="sizeTable"></tbody>
+    </table>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step hidden" id="step3">
+    <h2>Run the screening chart</h2>
+    <p>Pick the sequence written on the child's code slip, hold up the correct colour occluder, then show all six lines in order, from the biggest rings (Line 1, 6/36) down to the smallest (Line 6, 6/6). Everyone in the group answers every line (if unsure, guess), about 30 seconds per line. When marking, a child's result for that eye is the smallest line read with 3 of 4 correct, working down from Line 1 and stopping at the first line not read. The child circles the matching arrow on their paper answer sheet — this screen never shows the answer, only the ring.</p>
+
+    <div class="row" style="align-items:center">
+      <div>
+        <label for="seqSelect">Sequence</label>
+        <select id="seqSelect" style="font:inherit;font-size:15px;padding:10px 12px;border:1.5px solid var(--rule)">
+          <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+          <option value="D">D</option><option value="E">E</option>
+        </select>
+      </div>
+      <button id="eyeToggle" type="button" style="background:#d40000;border-color:#d40000;color:#fff">Testing: RIGHT EYE — hold the RED card over the LEFT eye</button>
+    </div>
+
+    <div class="row">
+      <button id="practiceBtn" type="button">&#9733; Practice (big ring)</button>
+      <button data-line="0">&#9679; Line 1 · 6/36</button>
+      <button data-line="1">&#9650; Line 2 · 6/24</button>
+      <button data-line="2">&#9632; Line 3 · 6/18</button>
+      <button data-line="3">&#9670; Line 4 · 6/12</button>
+      <button data-line="4">&#9829; Line 5 · 6/9</button>
+      <button data-line="5">&#9824; Line 6 · 6/6</button>
+      <button class="ghost" id="clearChart" type="button">Clear</button>
+    </div>
+
+    <div class="verify" id="chartField" style="margin-top:20px">
+      <div id="rowShape" style="font-size:64px;line-height:1;color:var(--ink)"></div>
+      <div class="caption" id="lineCaption">Choose a line above to display it.</div>
+      <div id="ringRow" style="display:flex;justify-content:center;align-items:center;gap:6vw;flex-wrap:wrap;min-height:120px;margin-top:14px"></div>
+    </div>
+  </section>
+
+  <footer>
+    Calibration is held for this session only. Recalibrate when you move to a different panel.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // Optotype geometry: outer size = distance(mm) x tan(5') x (denominator / 6). Landolt C gap = 1/5 of that.
+  var ARCMIN5 = Math.tan((5 / 60) * Math.PI / 180); // tan(5 arc-minutes), exact
+  var DISTANCE_MM = 6000;
+  var LINES = [60, 36, 24, 18, 12, 9, 6];
+
+  // Screening chart: 6 lines (6/36 down to 6/6), 4 rings each. Weak students start at 6/36; the pass line is set on the Settings tab of VF_DATA.
+  var CHART_LINES = [36, 24, 18, 12, 9, 6];
+  var ROT = {right:0, down:90, left:180, up:270};
+  // Each sequence has a different order for each eye, so a child can't remember the left-eye answers for the right eye.
+  var SEQUENCES = {
+    A: { L: ['right', 'up', 'down', 'left', 'left', 'right', 'up', 'down', 'left', 'up', 'right', 'down', 'up', 'left', 'right', 'down', 'right', 'left', 'down', 'up', 'left', 'down', 'up', 'right'],
+         R: ['down', 'left', 'right', 'up', 'up', 'left', 'down', 'right', 'left', 'down', 'up', 'right', 'down', 'right', 'up', 'left', 'left', 'right', 'up', 'down', 'up', 'left', 'right', 'down'] },
+    B: { L: ['up', 'left', 'right', 'down', 'down', 'right', 'up', 'left', 'down', 'up', 'right', 'left', 'up', 'left', 'down', 'right', 'down', 'up', 'left', 'right', 'down', 'right', 'left', 'up'],
+         R: ['down', 'up', 'right', 'left', 'right', 'down', 'up', 'left', 'up', 'right', 'left', 'down', 'left', 'up', 'right', 'down', 'down', 'right', 'left', 'up', 'right', 'up', 'down', 'left'] },
+    C: { L: ['left', 'right', 'up', 'down', 'down', 'left', 'up', 'right', 'down', 'up', 'right', 'left', 'down', 'up', 'left', 'right', 'down', 'left', 'right', 'up', 'down', 'right', 'left', 'up'],
+         R: ['right', 'left', 'down', 'up', 'left', 'down', 'up', 'right', 'up', 'right', 'left', 'down', 'down', 'left', 'up', 'right', 'right', 'up', 'down', 'left', 'down', 'up', 'left', 'right'] },
+    D: { L: ['right', 'left', 'down', 'up', 'right', 'up', 'down', 'left', 'up', 'down', 'right', 'left', 'left', 'down', 'up', 'right', 'up', 'down', 'right', 'left', 'down', 'right', 'up', 'left'],
+         R: ['up', 'right', 'left', 'down', 'down', 'up', 'right', 'left', 'left', 'up', 'down', 'right', 'right', 'up', 'down', 'left', 'left', 'right', 'down', 'up', 'right', 'down', 'left', 'up'] },
+    E: { L: ['left', 'down', 'up', 'right', 'right', 'up', 'down', 'left', 'down', 'left', 'right', 'up', 'right', 'up', 'left', 'down', 'left', 'right', 'down', 'up', 'up', 'left', 'down', 'right'],
+         R: ['left', 'right', 'up', 'down', 'up', 'down', 'left', 'right', 'up', 'down', 'right', 'left', 'down', 'right', 'up', 'left', 'down', 'up', 'right', 'left', 'right', 'left', 'up', 'down'] }
+  };
+  var SHAPES = ['●', '▲', '■', '◆', '♥', '♠']; // same row markers as the paper answer sheet (6 rows)
+  var ringIdCounter = 0;
+
+  function ringSVG(direction, sizeMm){
+    ringIdCounter++;
+    var id = 'gap' + ringIdCounter;
+    var deg = ROT[direction];
+    return '<svg viewBox="0 0 5 5" width="' + sizeMm.toFixed(1) + 'mm" height="' + sizeMm.toFixed(1) + 'mm" ' +
+      'style="transform:rotate(' + deg + 'deg)" role="img" aria-hidden="true">' +
+      '<defs><mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="5" height="5">' +
+      '<rect x="0" y="0" width="5" height="5" fill="white"></rect>' +
+      '<rect x="2.5" y="2" width="2.5" height="1" fill="black"></rect>' +
+      '</mask></defs>' +
+      '<circle cx="2.5" cy="2.5" r="2" fill="none" stroke="#15201c" stroke-width="1" mask="url(#' + id + ')"></circle>' +
+      '</svg>';
+  }
+
+  var scale = null;
+
+  var measured  = document.getElementById('measured');
+  var applyBtn  = document.getElementById('apply');
+  var resetBtn  = document.getElementById('reset');
+  var out       = document.getElementById('out');
+  var outTitle  = document.getElementById('outTitle');
+  var outFigure = document.getElementById('outFigure');
+  var outNote   = document.getElementById('outNote');
+  var step2     = document.getElementById('step2');
+  var bigE      = document.getElementById('bigE');
+  var eCaption  = document.getElementById('eCaption');
+  var sizeTable = document.getElementById('sizeTable');
+
+  function heightFor(denominator){
+    return DISTANCE_MM * ARCMIN5 * (denominator / 6);
+  }
+
+  function applyCalibration(){
+    var v = parseFloat(measured.value);
+
+    if (!v || v <= 0) {
+      out.classList.remove('hidden');
+      out.classList.add('warn');
+      outTitle.textContent = 'Enter a measurement first';
+      outFigure.textContent = '';
+      outNote.textContent = 'Measure the bar between the red marks and type the value in millimetres.';
+      step2.classList.add('hidden');
+      return;
+    }
+
+    scale = 100 / v;
+
+    out.classList.remove('hidden','warn');
+    outTitle.textContent = 'Calibration applied';
+    outFigure.textContent = 'scale factor ' + scale.toFixed(4);
+    outNote.textContent = 'The bar rendered at ' + v + ' mm instead of 100 mm, so every size is now multiplied by '
+      + scale.toFixed(4) + ' before being drawn.';
+
+    var target = heightFor(60);
+    var declared = target * scale;
+    bigE.style.height = declared + 'mm';
+    bigE.style.width  = declared + 'mm';
+    eCaption.textContent = 'Target outer diameter 87.3 mm · declared to browser as ' + declared.toFixed(1) + ' mm';
+
+    sizeTable.innerHTML = '';
+    LINES.forEach(function(d){
+      var t = heightFor(d);
+      var tr = document.createElement('tr');
+      var use = CHART_LINES.indexOf(d) >= 0 ? 'screening · Line ' + (CHART_LINES.indexOf(d) + 1) : (d === 60 ? 'practice ring only' : 'not used');
+      tr.innerHTML = '<td>6/' + d + '</td><td>' + use + '</td><td>' + t.toFixed(1) + ' mm</td><td>'
+                   + (t * scale).toFixed(1) + ' mm</td>';
+      sizeTable.appendChild(tr);
+    });
+
+    step2.classList.remove('hidden');
+    step3.classList.remove('hidden');
+    step2.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  function reset(){
+    scale = null;
+    measured.value = '';
+    out.classList.add('hidden');
+    step2.classList.add('hidden');
+    step3.classList.add('hidden');
+    clearChart();
+    measured.focus();
+  }
+
+  applyBtn.addEventListener('click', applyCalibration);
+  resetBtn.addEventListener('click', reset);
+  measured.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') applyCalibration();
+  });
+
+  // ---- Screening chart (step 3) ----
+  var step3       = document.getElementById('step3');
+  var seqSelect    = document.getElementById('seqSelect');
+  var eyeToggle    = document.getElementById('eyeToggle');
+  var lineCaption  = document.getElementById('lineCaption');
+  var ringRow      = document.getElementById('ringRow');
+  var leftEye      = false; // right eye is tested first (standard clinical order, matches the answer sheet)
+
+  var rowShape = document.getElementById('rowShape');
+
+  function eyeName(){ return leftEye ? 'LEFT EYE' : 'RIGHT EYE'; }
+
+  function clearChart(){
+    ringRow.innerHTML = '';
+    rowShape.textContent = '';
+    lineCaption.textContent = 'Choose a line above to display it.';
+    lineCaption.style.color = '';
+  }
+
+  function showPractice(){
+    if (!scale) { alert('Calibrate the screen first (Step 1).'); return; }
+    rowShape.textContent = '★';
+    lineCaption.textContent = 'Practice ring (not scored)';
+    ringRow.innerHTML = ringSVG('right', heightFor(60) * scale);
+  }
+
+  function showLine(lineIndex){
+    if (!scale) { alert('Calibrate the screen first (Step 1).'); return; }
+    var denom = CHART_LINES[lineIndex];
+    var seq = SEQUENCES[seqSelect.value][leftEye ? 'L' : 'R'];
+    var dirs = seq.slice(lineIndex * 4, lineIndex * 4 + 4);
+    var targetMm = heightFor(denom) * scale;
+
+    rowShape.textContent = SHAPES[lineIndex];
+    lineCaption.textContent = eyeName() + ' · Sequence ' + seqSelect.value + ' · Line ' + (lineIndex + 1) + ' · 6/' + denom;
+    lineCaption.style.color = leftEye ? '#0033dd' : '#d40000';
+    ringRow.innerHTML = dirs.map(function(d){ return ringSVG(d, targetMm); }).join('');
+  }
+
+  document.querySelectorAll('[data-line]').forEach(function(btn){
+    btn.addEventListener('click', function(){ showLine(parseInt(btn.getAttribute('data-line'), 10)); });
+  });
+  document.getElementById('practiceBtn').addEventListener('click', showPractice);
+  document.getElementById('clearChart').addEventListener('click', clearChart);
+  seqSelect.addEventListener('change', clearChart);
+  eyeToggle.addEventListener('click', function(){
+    leftEye = !leftEye;
+    eyeToggle.textContent = leftEye ? 'Testing: LEFT EYE — hold the BLUE card over the RIGHT eye'
+                                    : 'Testing: RIGHT EYE — hold the RED card over the LEFT eye';
+    var col = leftEye ? '#0033dd' : '#d40000';
+    eyeToggle.style.background = col; eyeToggle.style.borderColor = col;
+    clearChart();
+  });
+})();
+</script>
+</body>
+</html>
